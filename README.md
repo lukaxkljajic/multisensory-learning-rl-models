@@ -1,142 +1,35 @@
-# **Bayesian Reinforcement Learning Model of Multisensory Learning**  
-**A Reanalysis of Bedi et al. (2025) using Bayesian Beta-Binomial RL model**
+# Reinforcement-learning models of multisensory learning
 
-## **Overview**
-Reanalysis of behavioral data from Bedi et al. (2025) using a Bayesian Beta-Binomial reinforcement learning model.
-The goal is to evaluate whether a probabilistic model that explicitly represents uncertainty can capture individual differences in multisensory learning and relate to previously identified Q-learning strategies.
+Exploratory reanalysis of the behavioural data from Bedi et al. (2025), written as a mini-thesis for the TBMC5001 research project (University of Turku, supervisor: Henry Railo).
 
-Two hypotheses are tested:
+**Report:** [report/rl-models-multisensory-learning.pdf](report/rl-models-multisensory-learning.pdf)
 
-### **H1 – Differential Fit Across Original Groups**
-1. Do participants classified into different Q-learning groups (Basic/Asym/Transfer) show differential fit in the Bayesian model?  
-**Test:** Log-likelihood and BIC compared with descriptive stats & Cohen's d. No inferential statistics were performed due to non-independent group formation.
+## Status
+Exploratory and educational, not a validated model of the task. The two analyses use different model families and differ in several ways at once (see the report), so their results are not directly comparable.
 
+## What is in this repository
+| Part | What it does |
+|---|---|
+| `analysis1_beta_binomial/` | Stimulus-aware Beta-Binomial model with a softmax choice rule, fitted per participant (log-likelihood and BIC), compared with the original Basic/Asym/Transfer groups; parameter recovery at 4 fixed inverse temperatures |
+| `analysis2_qlearning_validation/` | Stimulus-blind Q-learning with ε-greedy or softmax choice rules: parameter recovery, model recovery (including a chance model), fits to real participants, and a posterior predictive check |
+| `report/` | Full write-up |
 
-### **H2 – Predicting Original Group Labels**
-2. Can Bayesian parameters predict original Q-learning group assignments?  
-**Test:** Random forest classifier with inverse temperature (θ), log-likelihood (LL), BIC, probability; 5-fold stratified cross-validation.
+## Main findings (see the report for caveats)
+- **Parameter recovery (Analysis 2):** ε-greedy exprob 0.99, softmax inverse temperature 0.92 and learning rate 0.95; ε-greedy learning rate only 0.52, so it cannot be interpreted.
+- **Model recovery:** the true model was picked in 71% (ε-greedy), 93% (softmax) and 100% (chance) of simulated datasets, in a simulated stimulus-blind environment.
+- **Real participants:** only 31% (ε-greedy) and 24% (softmax) beat a chance model by BIC, so neither model explains most participants. ε-greedy had the lower BIC than softmax in 61% of participants.
+- **Interpretation:** a likely reason is that the Analysis 2 models ignore stimulus identity, which the task requires. This was not tested.
 
----
+## Main limitations
+- Analysis 2 models are stimulus-blind, and the simulator's reward rule (0.8 vs 0.2 per option) does not match the real task, so recovery results hold for the simulated environment only.
+- Analysis 1 compared log-likelihood with a fixed 350-trial chance level, without a parameter penalty, so its "41 of 62 beat chance" is descriptive only. Its parameter recovery used four fixed values.
+- The preprocessed file used in Analysis 1 (`model_ready_data.csv`) could no longer be recovered, so Analysis 1 could not be rerun with BIC.
 
-## **Dataset**
-– **Original Study:** Bedi et al. (2025) - Separable neurocomputational mechanisms underlying multisensory learning  
-– **Files:**  
-`model_ready_data.csv` (behavioral data)  
-`bestfitting.tsv` (original group labels)  
-Dataset access: [multlearn repository](https://github.com/ruffgroup/multlearn)  
-– **Participants:**  
-62 (in behavioral modeling)  
-58 (group-based analyses)  
-– **Task:**  
-up to 360 trials (variable: 118–360 per participant)  
-3 images × 3 sounds/tactile patterns  
-– **Original Groups:** Basic (n=31), Asymmetric (n=11), Transfer (n=16)  
+## Data
+Participant data are **not** included. They come from the authors' public repository: https://github.com/ruffgroup/multlearn. Download them and put them in the folder expected by the notebooks.
 
----
+## Reference
+Bedi, S., Casimiro, E., de Hollander, G., Raduner, N., Helmchen, F., Brem, S., Konovalov, A., & Ruff, C. C. (2025). Separable neurocomputational mechanisms underlying multisensory learning. bioRxiv. https://doi.org/10.1101/2025.11.18.688925
 
-## **Methods**
-
-### **1. Bayesian Beta-Binomial Model**
-| Function | Purpose |
-|----------|---------|
-| `expected_value()` | α / (α+β) reward probability |
-| `update()` | Updates α/β based on reward outcome |
-| `softmax()` | Converts expected values to choice probabilities |
-| `calculate_log_likelihood()` | Computes model fit per participant |
-
-– Initial prior: α = 1, β = 1 (uniform)  
-– Free parameter: inverse temperature (θ)  
-Interpretation:  
-Low θ → exploratory behavior, high θ → deterministic behavior
-
-### **2. Parameter Optimization**
-– Inverse temperature per participant (`minimize_scalar`, 0.01–20)  
-– Extracting cumulative group log-likelihood (LL), per-trial LL, probability  
-(note: probability (exp(avg log-likelihood), interpreted as retrospective accuracy proxy)  
-– BIC: `BIC = -2*LL + 1*log(n_trials)`
-
-### **3. Group Analysis (H1)**
-– Merging Bayesian results with original group labels  
-– Comparison of:  
-Mean LL  
-Mean BIC  
-– Computing means & Cohen's d  
-– Comparison to reference baseline (LL = -242.6, 50% accuracy)
-
-### **4. Random Forest Classification (H2)**
-– Features: Inverse temperature, LL, BIC, probability  
-– 5-fold stratified CV, extracting feature importance, confusion matrix
-
-### **5. Parameter Recovery**
-– Simulated temps: [0.5, 1.0, 2.0, 5.0] ×10 simulations per value  
-– Correlation: true vs recovered temperature  
-
-### **6. Learning Curve Analysis**
-– Cumulative accuracy aggregated across participants, with inclusion threshold: ≥80% participants per trial  
-– Mean ± SEM plotted over trials  
-
----
-
-## **Results**
-
-### **Model Performance**
-– Participants above chance: 41/62 (66%)  
-– Mean prediction accuracy: 52.3% (median 51.4%)  
-– Inverse temperature:
-Range: 0.01–4.94 
-Mean: 1.47  
-– BIC: 168.1–505.0 (mean 463.2)
-
-### **H1 – Group Differences**
-| Group | Log-Likelihood | BIC | Effect Size |
-|-------|---------------|-----|------------|
-| Asym | -220.45 | 446.8 | d = -1.50 |
-| Basic | -240.46 | 486.8 | reference |
-| Transfer | -220.56 | 447.0 | d = -1.51 |
-
-Asym and Transfer show nearly identical fit.
-Basic group performs near chance.
-
-### **H2 – Classification**
-– Accuracy: 49.7% +/- 0.098 (chance 33.3%, below majority baseline 53.4%)  
-– Per-group classification recovery:  
-Transfer: 1/16 = 6.2%  
-Basic: 23/31 = 74.2%  
-Asym: 5/11 = 45.5%  
-– Feature importance: Temp 33.7%, BIC 23.6%, Prob 22.6%, LL 20.1%  
-
-
-### **Parameter Recovery**
-– Correlation r = 0.967.
-Accurate recovery across full parameter range
-
-### **Learning Curve**
-– Accuracy improves modestly across trials, from 50% → ~60%  
-
----
-
-## **Limitations**
-– No direct comparison with original Q-learning BIC values  
-– Simplified reward structure (assumed stationary)  
-– No modeling of transfer/generalization (no ω parameter)  
-– Single-parameter model limits expressiveness  
-– Group definitions not independent of model fit  
-
----
-
-## **Reproducibility**
-```bash
-pip install -r requirements.txt
-```
-
----
-
-## Acknowledgements
-Data and experimental design from Bedi et al. (2025).
-Special thanks to Gilles de Hollander for providing access to the behavioral dataset.  
-Dataset available at [multlearn repository](https://github.com/ruffgroup/multlearn).
-
----
-
-The Bayesian Beta-Binomial model captures meaningful individual differences in learning with minimal complexity (1 parameter), but fails to represent structured inference strategies observed in Transfer participants.  
-Results support the view that human learning is heterogeneous, multiple computational strategies coexist, and that simple models capture only part of behavioral structure.
+## Contact
+Luka Kljajić, MSc Human Neuroscience, University of Turku
