@@ -1,6 +1,10 @@
 # Reinforcement-learning models of multisensory learning
 
-Exploratory reanalysis of the behavioural data from Bedi et al. (2025), written as a mini-thesis for the TBMC5001 research project (University of Turku, supervisor: Henry Railo).
+Exploratory reanalysis of the behavioural data from Bedi et al. (2025), written as a mini-thesis for the TBMC5001 research project (University of Turku)
+
+Supervisor: Henry Railo
+
+Advisor: Antti Airola
 
 **Report:** [report/rl-models-multisensory-learning.pdf](report/rl-models-multisensory-learning.pdf)
 
